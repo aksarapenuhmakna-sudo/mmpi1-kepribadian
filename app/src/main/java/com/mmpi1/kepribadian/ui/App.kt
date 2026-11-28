@@ -2,8 +2,11 @@
 
 package com.mmpi1.kepribadian.ui
 
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
@@ -18,6 +21,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -36,6 +40,7 @@ import com.mmpi1.kepribadian.engine.MmpiData
 import com.mmpi1.kepribadian.engine.Scale
 import com.mmpi1.kepribadian.engine.ScaleScore
 import com.mmpi1.kepribadian.engine.Sex
+import com.mmpi1.kepribadian.pdf.exportResultPdf
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -171,9 +176,22 @@ fun HomeScreen(
     onHistory: () -> Unit,
     onAbout: () -> Unit
 ) {
+    val context = LocalContext.current
+    var showKopi by remember { mutableStateOf(false) }
+
+    Scaffold(
+        bottomBar = {
+            NavigationBar {
+                NavItem(R.drawable.ic_nav_history, "Riwayat", onHistory)
+                NavItem(R.drawable.ic_nav_whatsapp, "WhatsApp") { openWhatsApp(context) }
+                NavItem(R.drawable.ic_nav_coffee, "Traktir Kopi") { showKopi = true }
+            }
+        }
+    ) { padding ->
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .padding(padding)
             .verticalScroll(rememberScrollState())
             .padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -207,13 +225,60 @@ fun HomeScreen(
             Text("Tes Baru")
         }
         Spacer(Modifier.height(10.dp))
-        OutlinedButton(onClick = onHistory, modifier = Modifier.fillMaxWidth().height(52.dp)) {
-            Text("Riwayat Tes")
-        }
-        Spacer(Modifier.height(10.dp))
         TextButton(onClick = onAbout) {
             Text("Tentang & Disclaimer")
         }
+    }
+    }
+
+    if (showKopi) {
+        AlertDialog(
+            onDismissRequest = { showKopi = false },
+            title = { Text("Traktir Kopi") },
+            text = {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Image(
+                        painter = painterResource(R.drawable.qris_kopi),
+                        contentDescription = "QRIS Traktir Kopi",
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier.fillMaxWidth().height(420.dp)
+                    )
+                    Text(
+                        "Jika Anda suka dengan aplikasi ini, jangan ragu untuk sukarela membantu kami agar aplikasi terus berkembang dan gratis, terimakasih",
+                        textAlign = TextAlign.Center
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showKopi = false }) { Text("Tutup") }
+            }
+        )
+    }
+}
+
+@Composable
+private fun RowScope.NavItem(icon: Int, label: String, onClick: () -> Unit) {
+    NavigationBarItem(
+        selected = false,
+        onClick = onClick,
+        icon = {
+            // Image (bukan Icon) agar warna asli logo tidak ditimpa tint.
+            Image(
+                painter = painterResource(icon),
+                contentDescription = label,
+                modifier = Modifier.size(26.dp)
+            )
+        },
+        label = { Text(label, style = MaterialTheme.typography.labelSmall) }
+    )
+}
+
+private fun openWhatsApp(context: Context) {
+    val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/62817301113"))
+    try {
+        context.startActivity(intent)
+    } catch (e: ActivityNotFoundException) {
+        Toast.makeText(context, "Tidak ada aplikasi untuk membuka WhatsApp", Toast.LENGTH_SHORT).show()
     }
 }
 
@@ -502,6 +567,13 @@ fun ResultScreen(record: TestSession, onBack: () -> Unit, onDelete: () -> Unit) 
             Scale.clinical.forEach { ScoreCard(result.of(it)) }
 
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = {
+                    runCatching { exportResultPdf(context, record, result) }
+                        .onSuccess { Toast.makeText(context, "PDF tersimpan: $it", Toast.LENGTH_LONG).show() }
+                        .onFailure { Toast.makeText(context, "Gagal membuat PDF: ${it.message}", Toast.LENGTH_LONG).show() }
+                }) {
+                    Text("Unduh PDF")
+                }
                 OutlinedButton(onClick = { shareText(context, summaryText(record, result)) }) {
                     Text("Bagikan")
                 }

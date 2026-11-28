@@ -9,6 +9,8 @@ import com.mmpi1.kepribadian.ui.MmpiTheme
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
+        // Ganti dari tema splash ke tema aplikasi sebelum UI dibuat.
+        setTheme(R.style.Theme_MMPI1)
         super.onCreate(savedInstanceState)
         val storage = Storage(applicationContext)
         setContent {
