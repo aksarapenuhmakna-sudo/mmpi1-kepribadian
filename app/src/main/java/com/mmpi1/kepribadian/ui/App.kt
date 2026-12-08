@@ -178,6 +178,14 @@ fun HomeScreen(
 ) {
     val context = LocalContext.current
     var showKopi by remember { mutableStateOf(false) }
+    // Dibaca dari versionName di app/build.gradle.kts, jadi ikut berubah otomatis saat versi dinaikkan.
+    val versionName = remember {
+        try {
+            context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: ""
+        } catch (e: Exception) {
+            ""
+        }
+    }
 
     Scaffold(
         bottomBar = {
@@ -228,6 +236,11 @@ fun HomeScreen(
         TextButton(onClick = onAbout) {
             Text("Tentang & Disclaimer")
         }
+        Text(
+            text = "Versi $versionName",
+            style = MaterialTheme.typography.bodySmall,
+            textAlign = TextAlign.Center
+        )
     }
     }
 
@@ -681,7 +694,7 @@ fun AboutScreen(onBack: () -> Unit) {
                 contentDescription = "Logo MMPI-1",
                 modifier = Modifier.size(120.dp).align(Alignment.CenterHorizontally)
             )
-            Text("MMPI-1 Kepribadian • versi 1.0.0", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text("MMPI-1 Kepribadian", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             Text(
                 "Aplikasi skoring MMPI-1 yang berjalan sepenuhnya offline. Perhitungan (RS, koreksi K, " +
                     "T-skor, dan interpretasi) mengikuti sheet \"Hasil\" dan \"Norma\" pada file " +
